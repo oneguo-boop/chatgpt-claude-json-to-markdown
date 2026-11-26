@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free ChatGPT &amp; Claude JSON to Markdown Converter (100% Local) — Lukas Labs</title>
+<meta name="description" content="Convert your ChatGPT or Claude conversations.json (or official export .zip) into clean Markdown files with optional Obsidian YAML frontmatter. 100% local in your browser — nothing is uploaded.">
+<link rel="canonical" href="https://lukaslabs.top/tools/chatgpt-json-to-markdown">
+<style>
+/* Lukas Labs — shared styles. Palette: deep ink navy, warm paper white, brass. */
+:root{
+  --ink:#10222f;
+  --ink-2:#173144;
+  --paper:#faf7f1;
+  --paper-2:#f3eee3;
+  --card:#ffffff;
+  --text:#1d2a33;
+  --muted:#4c5b66;
+  --brass:#7c5f14;
+  --brass-bright:#c9a24d;
+  --line:#ddd3bf;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--paper);color:var(--text);line-height:1.7;font-size:17px;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:700;color:var(--ink);line-height:1.25}
+a{color:var(--brass);text-decoration:underline;text-underline-offset:3px}
+a:hover{color:var(--ink)}
+img{max-width:100%;height:auto}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* Header */
+.site-header{background:var(--ink);color:#f5efe2}
+.site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;color:#f5efe2;text-decoration:none;font-family:Georgia,serif;font-size:22px;font-weight:700;letter-spacing:.01em}
+.logo:hover{color:#fff}
+.logo svg{flex:none}
+.main-nav{display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.nav-row{display:flex;gap:24px;flex-wrap:wrap}
+.nav-products{flex-wrap:wrap;gap:12px;align-items:center}
+.main-nav a{color:#e9e2d0;text-decoration:none;font-size:15px}
+.main-nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.nav-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-bright);font-weight:700}
+.nav-label{flex-basis:100%}
+.nav-products a{border:1.5px solid var(--brass-bright);border-radius:999px;padding:8px 16px;font-size:14px;color:#f5efe2}
+.nav-products a{display:inline-flex;align-items:center;gap:8px}
+.nav-products img{width:18px;height:18px;flex:none;border-radius:4px}
+.nav-products a:hover{background:var(--brass-bright);color:var(--ink);text-decoration:none}
+
+/* Hero */
+.hero{background:var(--ink);color:#f2ecdd;padding:40px 0 80px}
+.hero .eyebrow{color:var(--brass-bright)}
+.hero h1{color:#fdfaf3;font-size:52px;max-width:640px}
+.hero p.lede{font-size:20px;color:#e6dfcd;max-width:560px;margin-top:20px}
+.hero .cta-row{display:flex;gap:16px;margin-top:32px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-block;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:600;font-size:16px;border:2px solid transparent}
+.btn-brass{background:var(--brass-bright);color:#231a04}
+.btn-brass:hover{background:#dcba6b;color:#231a04}
+.btn-ghost{border-color:#8fa3b0;color:#f2ecdd}
+.btn-ghost:hover{color:#fff;border-color:#fff}
+.status-pill{display:inline-block;margin-top:24px;padding:6px 14px;border:1px solid #8fa3b0;border-radius:999px;font-size:14px;color:#e6dfcd}
+.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:13px;font-weight:700;margin-bottom:16px}
+
+/* Mockup */
+.mockup{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:0 12px 32px rgba(16,34,47,.10)}
+.mockup .mock-bar{display:flex;gap:6px;margin-bottom:16px}
+.mockup .mock-bar span{width:11px;height:11px;border-radius:50%;background:var(--line);display:block}
+.mockup h3{font-size:18px;margin-bottom:12px}
+.snapshot{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font-size:15px;background:var(--paper);color:var(--text)}
+.snapshot .when{color:var(--muted);white-space:nowrap}
+.caption{font-size:13px;color:var(--muted);margin-top:10px;font-style:italic}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero .mockup{box-shadow:0 16px 40px rgba(0,0,0,.35)}
+
+/* Sections */
+section{padding:72px 0}
+section.alt{background:var(--paper-2)}
+h2{font-size:34px;margin-bottom:16px}
+.section-lede{color:var(--muted);max-width:680px;margin-bottom:40px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.products-cards{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.card h3{font-size:20px;margin:14px 0 8px}
+.card p{color:var(--muted);font-size:16px}
+.card .icon{width:40px;height:40px;border-radius:10px;background:var(--paper-2);display:flex;align-items:center;justify-content:center}
+.card .status-pill{color:var(--muted);border-color:var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:step}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.step .num{font-family:Georgia,serif;font-size:30px;color:var(--brass);font-weight:700}
+.step h3{font-size:19px;margin:8px 0 6px}
+.step p{color:var(--muted);font-size:16px}
+
+/* Pricing */
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+.tier{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:32px}
+.tier.pro{border:2px solid var(--ink);position:relative}
+.tier .tag{position:absolute;top:-14px;right:24px;background:var(--ink);color:#f5efe2;font-size:13px;padding:4px 12px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+.price{font-family:Georgia,serif;font-size:42px;color:var(--ink);margin:8px 0 4px}
+.price small{font-size:16px;color:var(--muted);font-family:inherit}
+.tier ul{list-style:none;margin-top:20px}
+.tier li{padding:8px 0 8px 28px;position:relative;border-top:1px solid var(--paper-2);font-size:16px}
+.tier li::before{content:"";position:absolute;left:2px;top:17px;width:9px;height:5px;border-left:2px solid var(--brass);border-bottom:2px solid var(--brass);transform:rotate(-45deg)}
+.note{font-size:14px;color:var(--muted);margin-top:20px}
+
+/* Compare table */
+table.compare{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+table.compare th,table.compare td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--paper-2);font-size:16px;vertical-align:top}
+table.compare th{background:var(--ink);color:#f5efe2;font-family:Georgia,serif}
+table.compare td:first-child{font-weight:600;color:var(--ink)}
+table.compare tr:last-child td{border-bottom:none}
+.yes{color:var(--brass);font-weight:700}
+.no{color:var(--muted)}
+
+/* FAQ */
+.faq-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 28px;margin-bottom:16px}
+.faq-item h3{font-size:19px;margin-bottom:6px}
+.faq-item p{color:var(--muted);font-size:16px}
+
+/* Legal pages */
+.legal{max-width:780px}
+.legal h1{font-size:40px;margin-bottom:8px}
+.legal .updated{color:var(--muted);font-size:15px;margin-bottom:32px}
+.legal h2{font-size:24px;margin:36px 0 10px}
+.legal p,.legal li{color:var(--text);font-size:16.5px}
+.legal ul{margin:8px 0 8px 22px}
+.legal li{margin-bottom:6px}
+
+/* Footer */
+.site-footer{background:var(--ink);color:#d9d2bf;padding:48px 0 40px;margin-top:0}
+.site-footer .cols{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.site-footer h4{color:#f5efe2;font-family:Georgia,serif;font-size:17px;margin-bottom:12px}
+.site-footer a{color:#d9d2bf;text-decoration:none;display:block;padding:3px 0;font-size:15px}
+.site-footer a:hover{color:#fff;text-decoration:underline}
+.site-footer .fine{margin-top:32px;padding-top:20px;border-top:1px solid #2c465a;font-size:14px;color:#a9b6bd}
+.site-footer .brand-line{max-width:340px;font-size:15px}
+
+
+/* Extension switcher (homepage) */
+.ext-radio{position:absolute;opacity:0;pointer-events:none}
+.ext-tabs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+.ext-tab{display:flex;gap:14px;align-items:center;padding:18px 20px;border:1.5px solid #3d5a6e;border-radius:14px;cursor:pointer;color:#e6dfcd}
+.ext-tab img{width:36px;height:36px;flex:none;border-radius:8px}
+.ext-tab b{display:block;font-family:Georgia,serif;font-size:20px;color:#fdfaf3}
+.ext-tab .tab-sub{display:block;font-size:14px;color:#c8c0a8}
+.ext-panel{display:none;margin-top:36px}
+.ext-panel h2{color:#fdfaf3;font-size:40px}
+#ext-sf:checked ~ .panel-sf{display:block}
+#ext-ta:checked ~ .panel-ta{display:block}
+#ext-sf:checked ~ .ext-tabs .tab-sf,#ext-ta:checked ~ .ext-tabs .tab-ta{border-color:var(--brass-bright);background:#1a3448}
+/* Feature pills + price line (dark hero) */
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.pill{border:1px solid #8fa3b0;border-radius:999px;padding:6px 14px;font-size:14px;color:#e6dfcd}
+.price-line{margin-top:20px;color:#e6dfcd;font-size:16px}
+.hero .caption{color:#a9b6bd}
+
+/* Mobile */
+@media (max-width:860px){
+  section{padding:48px 0}
+  .hero{padding:20px 0 56px}
+  .hero h1{font-size:36px}
+  .hero-grid,.cards,.steps,.tiers{grid-template-columns:1fr}
+  .site-header .wrap{flex-direction:column;align-items:flex-start}
+  .main-nav{align-items:flex-start}
+  table.compare th,table.compare td{padding:10px 12px;font-size:15px}
+  .legal h1{font-size:32px}
+  .ext-tabs{grid-template-columns:1fr}
+  .ext-panel h2{font-size:30px}
+}
+
+</style>
+<style>
+.tool-hero{background:var(--ink);color:#f2ecdd;padding:44px 0 48px}
+.tool-hero h1{color:#fdfaf3;font-size:38px;max-width:780px}
+.tool-hero p.lede{font-size:18px;color:#e6dfcd;max-width:700px;margin-top:14px}
+.privacy-badge{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:6px 14px;border:1px solid #4e7366;background:#14302a;border-radius:999px;font-size:14px;color:#b8ecd7}
+.tool-shell{padding:40px 0 64px}
+.dropzone{background:var(--card);border:2px dashed #b9ac8e;border-radius:var(--radius);padding:36px 24px;text-align:center;transition:border-color .15s,background .15s;cursor:pointer}
+.dropzone.dragover{border-color:var(--brass);background:#fffdf7}
+.dropzone h2{font-size:22px;margin-bottom:8px}
+.dropzone p{color:var(--muted);font-size:15.5px;margin-bottom:18px}
+.drop-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+.btn-sm{padding:10px 18px;font-size:14.5px;border-radius:8px;cursor:pointer;font-family:inherit}
+.btn-outline{background:var(--card);border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600}
+.btn-outline:hover{background:var(--ink);color:#fdfaf3}
+.status-bar{margin-top:16px;padding:12px 16px;border-radius:10px;font-size:15px;display:none}
+.status-bar.ok{display:block;background:#edf7f1;border:1px solid #a9d5bc;color:#14492f}
+.status-bar.err{display:block;background:#fdf0ef;border:1px solid #e7b3ae;color:#7a1f19}
+.status-bar.info{display:block;background:var(--paper-2);border:1px solid var(--line);color:var(--ink)}
+.workspace{display:none;margin-top:28px}
+.workspace.active{display:block}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:18px}
+.controls input[type="search"]{flex:1;min-width:220px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-family:inherit;background:var(--paper)}
+.controls label.chk{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;color:var(--text);cursor:pointer;white-space:nowrap}
+.controls select{padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14.5px;background:var(--paper);color:var(--text);font-family:inherit}
+.split{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+.list-pane{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.list-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:var(--paper-2);border-bottom:1px solid var(--line);font-size:14px}
+.list-body{max-height:600px;overflow-y:auto}
+.chat-item{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--paper-2);cursor:pointer}
+.chat-item:hover{background:#fbf9f4}
+.chat-item.selected{background:#f5efe0}
+.chat-item input[type="checkbox"]{margin-top:4px;flex:none}
+.chat-meta{min-width:0;flex:1}
+.chat-title{font-weight:600;font-size:14.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.preview-pane{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--paper-2);border-bottom:1px solid var(--line)}
+.preview-title{font-weight:700;font-size:16px;color:var(--ink)}
+.preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.md-box{margin:0;padding:18px;max-height:560px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:#fffefb;color:#1d2a33}
+.promo-banner{margin-top:28px;background:var(--ink);color:#f2ecdd;border-radius:var(--radius);padding:26px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.promo-banner h3{color:#fdfaf3;font-size:21px;margin-bottom:6px}
+.promo-banner p{color:#d9d2bf;font-size:15px;max-width:640px}
+@media(max-width:860px){
+  .split{grid-template-columns:1fr}
+  .tool-hero h1{font-size:30px}
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="https://lukaslabs.top/index.html">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" stroke="#c9a24d" stroke-width="2.4"/><circle cx="16" cy="16" r="5.5" stroke="#c9a24d" stroke-width="2.4"/><path d="M16 10.5v3M16 18.5v3M10.5 16h3M18.5 16h3" stroke="#c9a24d" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Lukas Labs
+    </a>
+    <nav class="main-nav">
+      <span class="nav-row"><a href="https://lukaslabs.top/index.html">Home</a><a href="https://lukaslabs.top/tools/">Free Tools</a><a href="https://lukaslabs.top/guides/">Guides</a><a href="https://lukaslabs.top/pricing.html">Pricing</a><a href="https://lukaslabs.top/privacy.html">Privacy</a><a href="mailto:support@lukaslabs.top">Contact</a></span>
+      <span class="nav-row nav-products"><span class="nav-label">Extensions</span><a href="https://lukaslabs.top/sitefence.html">Sitefence</a><a href="https://lukaslabs.top/threadattic.html">ThreadAttic</a></span>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-hero">
+  <div class="wrap">
+    <p class="eyebrow">Free Browser Tool · Zero Upload</p>
+    <h1>Convert ChatGPT &amp; Claude <code>conversations.json</code> to Clean Markdown</h1>
+    <p class="lede">Drop your official ChatGPT export <code>.zip</code> or <code>conversations.json</code> (or Claude export <code>conversations.json</code>). Search every conversation, add optional Obsidian YAML frontmatter, and download individual <code>.md</code> files or a full <code>.zip</code> — completely offline inside your browser.</p>
+    <div class="privacy-badge">100% client-side · Zero network requests · Open DevTools &rarr; Network to verify</div>
+  </div>
+</div>
+
+<main class="tool-shell">
+  <div class="wrap">
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop conversations.json or ChatGPT export zip">
+      <h2>Drop <code>conversations.json</code> or your official export <code>.zip</code> here</h2>
+      <p>Supports ChatGPT (<code>conversations.json</code> / official <code>.zip</code>) and Claude (<code>conversations.json</code>). Files never leave your computer.</p>
+      <div class="drop-actions">
+        <label class="btn btn-brass btn-sm" for="fileInput">Choose file (.json or .zip)</label>
+        <input id="fileInput" type="file" accept=".json,.zip,application/json,application/zip" hidden>
+        <button id="sampleBtn" type="button" class="btn btn-outline btn-sm">Try with sample export</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite"></div>
+
+    <div id="workspace" class="workspace">
+      <div class="controls">
+        <input id="searchInput" type="search" placeholder="Filter by title or message text..." aria-label="Filter conversations">
+        <select id="sortSelect" aria-label="Sort order">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="longest">Most messages</option>
+          <option value="title">Title A–Z</option>
+        </select>
+        <label class="chk"><input id="optYaml" type="checkbox" checked> Obsidian YAML frontmatter</label>
+        <label class="chk"><input id="optTime" type="checkbox" checked> Message timestamps</label>
+        <button id="zipSelectedBtn" type="button" class="btn btn-brass btn-sm">Download selected (.zip)</button>
+      </div>
+
+      <div class="split">
+        <div class="list-pane">
+          <div class="list-head">
+            <label class="chk"><input id="selectAll" type="checkbox" checked> <span id="countLabel">0 chats</span></label>
+            <span id="checkedLabel" style="color:var(--muted)">0 selected</span>
+          </div>
+          <div id="chatList" class="list-body"></div>
+        </div>
+
+        <div class="preview-pane">
+          <div class="preview-head">
+            <div id="previewTitle" class="preview-title">Select a conversation</div>
+            <div class="preview-actions">
+              <button id="copyBtn" type="button" class="btn btn-outline btn-sm">Copy Markdown</button>
+              <button id="downloadOneBtn" type="button" class="btn btn-brass btn-sm">Download .md</button>
+            </div>
+          </div>
+          <pre id="mdPreview" class="md-box"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="promo-banner">
+      <div>
+        <h3>Don't want to wait for OpenAI or Anthropic's export email every time?</h3>
+        <p><strong>ThreadAttic</strong> adds folders, pins, search, saved prompts, and one-click Markdown export directly inside <code>chatgpt.com</code> and <code>claude.ai</code>. Free up to 20 folders, no account, 100% local.</p>
+      </div>
+      <div class="drop-actions">
+        <a class="btn btn-brass btn-sm" href="https://chromewebstore.google.com/detail/jbpchphgogfbdbdkdcclajmngjdapkab?utm_source=lukaslabs_tool&amp;utm_medium=webtool">Add ThreadAttic to Chrome</a>
+        <a class="btn btn-ghost btn-sm" href="https://lukaslabs.top/threadattic.html">Learn more</a>
+      </div>
+    </div>
+
+    <section style="padding:48px 0 0">
+      <div class="legal" style="max-width:860px">
+        <h2>How to get your <code>conversations.json</code></h2>
+        <ul>
+          <li><strong>ChatGPT:</strong> Open <em>Settings &rarr; Data controls &rarr; Export data</em>. OpenAI emails a <code>.zip</code> file. You can drop that <code>.zip</code> straight into the box above (or extract <code>conversations.json</code> first).</li>
+          <li><strong>Claude:</strong> Open <em>Settings &rarr; Privacy &rarr; Export data</em>. Drop the <code>conversations.json</code> from your archive into the box above.</li>
+        </ul>
+        <h2>Why is this safe for private conversations?</h2>
+        <p>Everything runs inside your browser's JavaScript engine. This page loads zero third-party scripts, zero analytics, and sends zero requests after the page opens. You can even disconnect from the internet after loading this page and convert your archive completely offline.</p>
+        <h2>Exporting straight into Obsidian or Notion?</h2>
+        <p>Leave <strong>Obsidian YAML frontmatter</strong> checked to generate clean properties (<code>title</code>, <code>date</code>, <code>source</code>, <code>messages</code>, <code>tags</code>) at the top of every <code>.md</code> file. Download the <code>.zip</code>, unzip it inside your Obsidian vault folder, and every conversation becomes searchable local Markdown. See our full <a href="https://lukaslabs.top/guides/export-chatgpt-claude-to-obsidian">ChatGPT &amp; Claude to Obsidian workflow guide</a>.</p>
+        <p class="updated" style="margin-top:20px">Independent tool by Lukas Labs, not made by or affiliated with OpenAI, Anthropic, or Obsidian. ChatGPT is a trademark of OpenAI; Claude is a trademark of Anthropic.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>Lukas Labs</h4>
+        <p class="brand-line">An independent Chrome extension studio by Lukas. Small tools that do one job well.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="https://lukaslabs.top/sitefence.html">Sitefence</a>
+        <a href="https://lukaslabs.top/threadattic.html">ThreadAttic</a>
+        <a href="https://lukaslabs.top/pricing.html">Pricing</a>
+        <a href="https://lukaslabs.top/tools/">Free Tools</a>
+        <a href="https://lukaslabs.top/guides/">Guides</a>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <a href="https://lukaslabs.top/terms.html">Terms of Service</a>
+        <a href="https://lukaslabs.top/privacy.html">Privacy Policy</a>
+        <a href="https://lukaslabs.top/refund.html">Refund Policy</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a href="https://lukaslabs.top/contact.html">Contact</a>
+        <a href="mailto:support@lukaslabs.top">support@lukaslabs.top</a>
+      </div>
+    </div>
+    <p class="fine">© 2026 Lukas Labs. Operated by Lukas, a sole proprietor. Our extensions and tools keep your data in your own browser.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const sampleBtn = document.getElementById('sampleBtn');
+  const statusBar = document.getElementById('statusBar');
+  const workspace = document.getElementById('workspace');
+  const searchInput = document.getElementById('searchInput');
+  const sortSelect = document.getElementById('sortSelect');
+  const optYaml = document.getElementById('optYaml');
+  const optTime = document.getElementById('optTime');
+  const selectAll = document.getElementById('selectAll');
+  const countLabel = document.getElementById('countLabel');
+  const checkedLabel = document.getElementById('checkedLabel');
+  const chatList = document.getElementById('chatList');
+  const previewTitle = document.getElementById('previewTitle');
+  const mdPreview = document.getElementById('mdPreview');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadOneBtn = document.getElementById('downloadOneBtn');
+  const zipSelectedBtn = document.getElementById('zipSelectedBtn');
+
+  let allChats = [];
+  let filteredChats = [];
+  let checkedIds = new Set();
+  let activeId = null;
+
+  function setStatus(msg, kind = 'info') {
+    statusBar.className = 'status-bar ' + kind;
+    statusBar.textContent = msg;
+  }
+
+  function toIso(ts) {
+    if (!ts) return '';
+    let ms = typeof ts === 'number' ? (ts < 1e12 ? ts * 1000 : ts) : Date.parse(ts);
+    if (!Number.isFinite(ms) || ms <= 0) return '';
+    return new Date(ms).toISOString();
+  }
+
+  function fmtDateShort(iso) {
+    return iso ? iso.slice(0, 10) : 'undated';
+  }
+
+  function sanitizeFilename(title, dateStr, idx) {
+    const clean = (title || 'untitled-chat')
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 72) || `chat-${idx + 1}`;
+    const prefix = dateStr && dateStr !== 'undated' ? dateStr + '-' : '';
+    return `${prefix}${clean}.md`;
+  }
+
+  function extractChatGptText(msg) {
+    const c = msg && msg.content;
+    if (!c) return '';
+    if (Array.isArray(c.parts)) {
+      const out = [];
+      for (const p of c.parts) {
+        if (typeof p === 'string') {
+          if (p.trim()) out.push(p);
+        } else if (p && typeof p === 'object') {
+          if (typeof p.text === 'string' && p.text.trim()) out.push(p.text);
+          else if (p.content_type === 'image_asset_pointer') out.push('_[Image attachment]_');
+          else if (p.content_type === 'audio_transcription' && p.text) out.push(p.text);
+        }
+      }
+      return out.join('\n\n').trim();
+    }
+    if (typeof c.text === 'string') return c.text.trim();
+    if (typeof c.result === 'string') return c.result.trim();
+    return '';
+  }
+
+  function parseChatGptItem(item, index) {
+    const mapping = item.mapping || {};
+    const chain = [];
+    const seen = new Set();
+    let cur = item.current_node;
+    if (!cur || !mapping[cur]) {
+      // Fallback: find deepest node by create_time
+      const nodes = Object.keys(mapping);
+      cur = nodes.find(k => !mapping[k].children || mapping[k].children.length === 0) || nodes[nodes.length - 1];
+    }
+    while (cur && mapping[cur] && !seen.has(cur)) {
+      seen.add(cur);
+      chain.push(mapping[cur]);
+      cur = mapping[cur].parent;
+    }
+    chain.reverse();
+
+    const messages = [];
+    for (const node of chain) {
+      const m = node.message;
+      if (!m || !m.author) continue;
+      const role = m.author.role;
+      if (role !== 'user' && role !== 'assistant') continue;
+      if (m.metadata && m.metadata.is_visually_hidden_from_conversation) continue;
+      const text = extractChatGptText(m);
+      if (!text) continue;
+      messages.push({
+        role: role === 'user' ? 'User' : 'Assistant',
+        text,
+        time: toIso(m.create_time)
+      });
+    }
+
+    const createdIso = toIso(item.create_time) || (messages[0] ? messages[0].time : '');
+    const updatedIso = toIso(item.update_time) || createdIso;
+    const title = (item.title && String(item.title).trim()) || `Untitled Chat ${index + 1}`;
+    const searchBlob = (title + '\n' + messages.map(m => m.text).join('\n')).toLowerCase();
+    return {
+      id: item.id || item.conversation_id || `cgpt-${index}`,
+      source: 'chatgpt',
+      title,
+      createdIso,
+      updatedIso,
+      sortMs: Date.parse(updatedIso || createdIso) || 0,
+      messages,
+      searchBlob
+    };
+  }
+
+  function parseClaudeItem(item, index) {
+    const raw = Array.isArray(item.chat_messages) ? item.chat_messages : [];
+    const messages = [];
+    for (const m of raw) {
+      const sender = (m.sender || m.role || '').toLowerCase();
+      if (sender !== 'human' && sender !== 'user' && sender !== 'assistant') continue;
+      let text = '';
+      if (typeof m.text === 'string' && m.text.trim()) {
+        text = m.text.trim();
+      } else if (Array.isArray(m.content)) {
+        text = m.content
+          .map(b => (typeof b === 'string' ? b : (b && typeof b.text === 'string' ? b.text : '')))
+          .filter(Boolean)
+          .join('\n\n')
+          .trim();
+      }
+      if (!text) continue;
+      messages.push({
+        role: (sender === 'human' || sender === 'user') ? 'User' : 'Assistant',
+        text,
+        time: toIso(m.created_at || m.updated_at)
+      });
+    }
+    const createdIso = toIso(item.created_at) || (messages[0] ? messages[0].time : '');
+    const updatedIso = toIso(item.updated_at) || createdIso;
+    const title = (item.name && String(item.name).trim()) || (item.title && String(item.title).trim()) || `Untitled Claude Chat ${index + 1}`;
+    const searchBlob = (title + '\n' + messages.map(m => m.text).join('\n')).toLowerCase();
+    return {
+      id: item.uuid || item.id || `claude-${index}`,
+      source: 'claude',
+      title,
+      createdIso,
+      updatedIso,
+      sortMs: Date.parse(updatedIso || createdIso) || 0,
+      messages,
+      searchBlob
+    };
+  }
+
+  function parseExportJson(raw) {
+    const arr = Array.isArray(raw) ? raw : (Array.isArray(raw && raw.conversations) ? raw.conversations : null);
+    if (!arr) throw new Error('Expected a JSON array of conversations (ChatGPT or Claude conversations.json).');
+    const parsed = [];
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      if (!item || typeof item !== 'object') continue;
+      if (item.mapping && typeof item.mapping === 'object') {
+        const c = parseChatGptItem(item, i);
+        if (c.messages.length > 0) parsed.push(c);
+      } else if (Array.isArray(item.chat_messages)) {
+        const c = parseClaudeItem(item, i);
+        if (c.messages.length > 0) parsed.push(c);
+      }
+    }
+    if (parsed.length === 0) {
+      throw new Error('No ChatGPT or Claude conversations found in this file. Make sure you chose conversations.json or the official export .zip.');
+    }
+    return parsed;
+  }
+
+  // Minimal zero-dependency ZIP reader for official export .zip (extracts conversations.json via Web DecompressionStream)
+  async function extractConversationsFromZip(buffer) {
+    const view = new DataView(buffer);
+    const bytes = new Uint8Array(buffer);
+    const dec = new TextDecoder('utf-8');
+
+    // Locate End of Central Directory (EOCD) signature 0x06054b50
+    let eocdOffset = -1;
+    const minOffset = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= minOffset; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset < 0) throw new Error('Could not read ZIP directory (invalid or unsupported ZIP archive).');
+
+    const cdCount = view.getUint16(eocdOffset + 10, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+    let pos = cdOffset;
+    let target = null;
+
+    for (let i = 0; i < cdCount; i++) {
+      if (view.getUint32(pos, true) !== 0x02014b50) break;
+      const method = view.getUint16(pos + 10, true);
+      const compSize = view.getUint32(pos + 20, true);
+      const nameLen = view.getUint16(pos + 28, true);
+      const extraLen = view.getUint16(pos + 30, true);
+      const commentLen = view.getUint16(pos + 32, true);
+      const localHeaderOffset = view.getUint32(pos + 42, true);
+      const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      if (name === 'conversations.json' || name.endsWith('/conversations.json')) {
+        target = { name, method, compSize, localHeaderOffset };
+        break;
+      }
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+    if (!target) throw new Error('conversations.json was not found inside this .zip archive.');
+
+    const lh = target.localHeaderOffset;
+    if (view.getUint32(lh, true) !== 0x04034b50) throw new Error('Corrupt local ZIP entry header.');
+    const lhNameLen = view.getUint16(lh + 26, true);
+    const lhExtraLen = view.getUint16(lh + 28, true);
+    const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+    const compSlice = bytes.subarray(dataStart, dataStart + target.compSize);
+
+    if (target.method === 0) {
+      return dec.decode(compSlice);
+    }
+    if (target.method === 8) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Your browser does not support built-in ZIP decompression. Please unzip the archive and drop conversations.json directly.');
+      }
+      const ds = new DecompressionStream('deflate-raw');
+      const stream = new Blob([compSlice]).stream().pipeThrough(ds);
+      return await new Response(stream).text();
+    }
+    throw new Error(`Unsupported ZIP compression method (${target.method}). Please unzip first and drop conversations.json.`);
+  }
+
+  // Minimal zero-dependency STORE ZIP builder for batch .md export
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function buildZipBlob(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+    const usedNames = new Map();
+
+    for (const f of files) {
+      let name = f.name;
+      if (usedNames.has(name)) {
+        const n = usedNames.get(name) + 1;
+        usedNames.set(name, n);
+        name = name.replace(/\.md$/, `-${n}.md`);
+      } else {
+        usedNames.set(name, 1);
+      }
+      const nameBytes = enc.encode(name);
+      const dataBytes = enc.encode(f.content);
+      const crc = crc32(dataBytes);
+
+      const lh = new ArrayBuffer(30 + nameBytes.length);
+      const lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8
+      lv.setUint16(8, 0, true);      // STORE
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0x5421, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      new Uint8Array(lh, 30).set(nameBytes);
+
+      localParts.push(new Uint8Array(lh), dataBytes);
+
+      const ch = new ArrayBuffer(46 + nameBytes.length);
+      const cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x5421, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      new Uint8Array(ch, 46).set(nameBytes);
+      centralParts.push(new Uint8Array(ch));
+
+      offset += 30 + nameBytes.length + dataBytes.length;
+    }
+
+    const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new ArrayBuffer(22);
+    const ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+  }
+
+  function yamlQuote(str) {
+    return '"' + String(str || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ') + '"';
+  }
+
+  function renderMarkdown(chat) {
+    const lines = [];
+    if (optYaml.checked) {
+      lines.push('---');
+      lines.push(`title: ${yamlQuote(chat.title)}`);
+      if (chat.createdIso) lines.push(`created: ${chat.createdIso}`);
+      if (chat.updatedIso) lines.push(`updated: ${chat.updatedIso}`);
+      lines.push(`source: ${chat.source}`);
+      lines.push(`messages: ${chat.messages.length}`);
+      lines.push(`tags: [ai-chat, ${chat.source}]`);
+      lines.push('---', '');
+    }
+    lines.push(`# ${chat.title}`, '');
+    if (!optYaml.checked && chat.createdIso) {
+      lines.push(`_Source: ${chat.source} · Date: ${fmtDateShort(chat.createdIso)}_`, '');
+    }
+    for (const m of chat.messages) {
+      const ts = optTime.checked && m.time ? ` _(${m.time.replace('T', ' ').slice(0, 16)} UTC)_` : '';
+      lines.push(`## ${m.role}${ts}`, '', m.text, '');
+    }
+    return lines.join('\n').trimEnd() + '\n';
+  }
+
+  function applyFilterAndSort() {
+    const q = searchInput.value.trim().toLowerCase();
+    const mode = sortSelect.value;
+    filteredChats = q ? allChats.filter(c => c.searchBlob.includes(q)) : allChats.slice();
+    if (mode === 'newest') filteredChats.sort((a, b) => b.sortMs - a.sortMs);
+    else if (mode === 'oldest') filteredChats.sort((a, b) => a.sortMs - b.sortMs);
+    else if (mode === 'longest') filteredChats.sort((a, b) => b.messages.length - a.messages.length);
+    else if (mode === 'title') filteredChats.sort((a, b) => a.title.localeCompare(b.title));
+
+    if (!filteredChats.some(c => c.id === activeId)) {
+      activeId = filteredChats[0] ? filteredChats[0].id : null;
+    }
+    renderList();
+    renderActivePreview();
+  }
+
+  function updateCounts() {
+    countLabel.textContent = `${filteredChats.length} chat${filteredChats.length === 1 ? '' : 's'}`;
+    const visibleChecked = filteredChats.filter(c => checkedIds.has(c.id)).length;
+    checkedLabel.textContent = `${checkedIds.size} selected`;
+    selectAll.checked = filteredChats.length > 0 && visibleChecked === filteredChats.length;
+    selectAll.indeterminate = visibleChecked > 0 && visibleChecked < filteredChats.length;
+  }
+
+  function renderList() {
+    chatList.textContent = '';
+    const frag = document.createDocumentFragment();
+    for (const c of filteredChats) {
+      const row = document.createElement('div');
+      row.className = 'chat-item' + (c.id === activeId ? ' selected' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = checkedIds.has(c.id);
+      cb.addEventListener('click', (e) => e.stopPropagation());
+      cb.addEventListener('change', () => {
+        if (cb.checked) checkedIds.add(c.id);
+        else checkedIds.delete(c.id);
+        updateCounts();
+      });
+
+      const meta = document.createElement('div');
+      meta.className = 'chat-meta';
+      const t = document.createElement('div');
+      t.className = 'chat-title';
+      t.textContent = c.title;
+      const sub = document.createElement('div');
+      sub.className = 'chat-sub';
+      sub.textContent = `${fmtDateShort(c.updatedIso || c.createdIso)} · ${c.messages.length} msg · ${c.source}`;
+      meta.append(t, sub);
+
+      row.append(cb, meta);
+      row.addEventListener('click', () => {
+        activeId = c.id;
+        renderList();
+        renderActivePreview();
+      });
+      frag.appendChild(row);
+    }
+    chatList.appendChild(frag);
+    updateCounts();
+  }
+
+  function renderActivePreview() {
+    const chat = filteredChats.find(c => c.id === activeId);
+    if (!chat) {
+      previewTitle.textContent = 'No conversation selected';
+      mdPreview.textContent = '';
+      return;
+    }
+    previewTitle.textContent = chat.title;
+    mdPreview.textContent = renderMarkdown(chat);
+  }
+
+  function loadChats(chats, label) {
+    allChats = chats;
+    checkedIds = new Set(chats.map(c => c.id));
+    activeId = chats[0] ? chats[0].id : null;
+    workspace.classList.add('active');
+    const totalMsgs = chats.reduce((s, c) => s + c.messages.length, 0);
+    setStatus(`Loaded ${chats.length} conversations (${totalMsgs.toLocaleString()} messages) from ${label} — processed 100% locally in your browser.`, 'ok');
+    applyFilterAndSort();
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    setStatus(`Reading ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB) locally...`, 'info');
+    try {
+      let jsonText;
+      if (file.name.toLowerCase().endsWith('.zip')) {
+        const buf = await file.arrayBuffer();
+        jsonText = await extractConversationsFromZip(buf);
+      } else {
+        jsonText = await file.text();
+      }
+      const data = JSON.parse(jsonText);
+      const chats = parseExportJson(data);
+      loadChats(chats, file.name);
+    } catch (err) {
+      setStatus(`Could not parse file: ${err && err.message ? err.message : String(err)}`, 'err');
+    }
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  dropzone.addEventListener('click', (e) => {
+    if (e.target === sampleBtn || e.target.tagName === 'LABEL' || e.target.tagName === 'INPUT') return;
+    fileInput.click();
+  });
+  dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  searchInput.addEventListener('input', applyFilterAndSort);
+  sortSelect.addEventListener('change', applyFilterAndSort);
+  optYaml.addEventListener('change', renderActivePreview);
+  optTime.addEventListener('change', renderActivePreview);
+
+  selectAll.addEventListener('change', () => {
+    if (selectAll.checked) {
+      for (const c of filteredChats) checkedIds.add(c.id);
+    } else {
+      for (const c of filteredChats) checkedIds.delete(c.id);
+    }
+    renderList();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const chat = filteredChats.find(c => c.id === activeId);
+    if (!chat) return;
+    try {
+      await navigator.clipboard.writeText(renderMarkdown(chat));
+      const old = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = old; }, 1400);
+    } catch {
+      setStatus('Clipboard write blocked by browser — select the preview text manually or click Download .md.', 'err');
+    }
+  });
+
+  downloadOneBtn.addEventListener('click', () => {
+    const idx = filteredChats.findIndex(c => c.id === activeId);
+    if (idx < 0) return;
+    const chat = filteredChats[idx];
+    const md = renderMarkdown(chat);
+    const fname = sanitizeFilename(chat.title, fmtDateShort(chat.createdIso), idx);
+    triggerDownload(new Blob([md], { type: 'text/markdown;charset=utf-8' }), fname);
+  });
+
+  zipSelectedBtn.addEventListener('click', () => {
+    const picked = allChats.filter(c => checkedIds.has(c.id));
+    if (picked.length === 0) {
+      setStatus('Select at least one conversation to download.', 'err');
+      return;
+    }
+    const files = picked.map((c, i) => ({
+      name: sanitizeFilename(c.title, fmtDateShort(c.createdIso), i),
+      content: renderMarkdown(c)
+    }));
+    const blob = buildZipBlob(files);
+    triggerDownload(blob, `ai-chats-markdown-${new Date().toISOString().slice(0, 10)}.zip`);
+    setStatus(`Exported ${files.length} Markdown files into a .zip archive locally.`, 'ok');
+  });
+
+  sampleBtn.addEventListener('click', () => {
+    const sample = [
+      {
+        id: 'sample-1',
+        title: 'Postgres Indexing Checklist for SaaS',
+        create_time: 1762425600,
+        update_time: 1762426200,
+        current_node: 'n3',
+        mapping: {
+          root: { id: 'root', parent: null, children: ['n1'], message: null },
+          n1: { id: 'n1', parent: 'root', children: ['n2'], message: { author: { role: 'user' }, create_time: 1762425600, content: { parts: ['Give me a concise Postgres indexing checklist for multi-tenant tables.'] } } },
+          n2: { id: 'n2', parent: 'n1', children: ['n3'], message: { author: { role: 'assistant' }, create_time: 1762425630, content: { parts: ['Put `tenant_id` first in composite indexes when every query filters by tenant:\n\n```sql\nCREATE INDEX idx_orders_tenant_created\nON orders (tenant_id, created_at DESC);\n```\n\n1. Check `EXPLAIN (ANALYZE, BUFFERS)` before adding indexes.\n2. Use partial indexes for active rows (`WHERE deleted_at IS NULL`).\n3. Drop unused indexes quarterly via `pg_stat_user_indexes`.'] } } },
+          n3: { id: 'n3', parent: 'n2', children: [], message: { author: { role: 'user' }, create_time: 1762426100, content: { parts: ['Thanks — saving this straight to my Obsidian database notes.'] } } }
+        }
+      },
+      {
+        uuid: 'sample-claude-2',
+        name: 'Drafting a calm onboarding email sequence',
+        created_at: '2026-11-18T09:15:00Z',
+        updated_at: '2026-11-18T09:22:00Z',
+        chat_messages: [
+          { sender: 'human', created_at: '2026-11-18T09:15:00Z', text: 'Write a 3-email onboarding sequence for a local-first Chrome extension without hype.' },
+          { sender: 'assistant', created_at: '2026-11-18T09:15:40Z', text: '### Day 0: Quick start\nShow the single 30-second action that proves value.\n\n### Day 3: One hidden workflow\nHighlight keyboard shortcuts and Markdown export.\n\n### Day 10: Honest check-in\nAsk what broke or felt clunky. One reply link, no survey form.' }
+        ]
+      }
+    ];
+    loadChats(parseExportJson(sample), 'sample export');
+  });
+})();
+</script>
+</body>
+</html>
