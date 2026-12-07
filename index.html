@@ -617,22 +617,33 @@ table.compare tr:last-child td{border-bottom:none}
     return (c ^ 0xffffffff) >>> 0;
   }
 
+  function assignUniqueZipFilenames(files) {
+    const assignedLower = new Set();
+    return files.map((f) => {
+      const original = String(f.name || 'chat.md');
+      const dotIdx = original.lastIndexOf('.');
+      const stem = dotIdx > 0 ? original.slice(0, dotIdx) : original;
+      const ext = dotIdx > 0 ? original.slice(dotIdx) : '';
+      let candidate = original;
+      let suffix = 2;
+      while (assignedLower.has(candidate.toLowerCase())) {
+        candidate = `${stem}-${suffix}${ext}`;
+        suffix++;
+      }
+      assignedLower.add(candidate.toLowerCase());
+      return { ...f, name: candidate };
+    });
+  }
+
   function buildZipBlob(files) {
     const enc = new TextEncoder();
     const localParts = [];
     const centralParts = [];
     let offset = 0;
-    const usedNames = new Map();
+    const uniqueFiles = assignUniqueZipFilenames(files);
 
-    for (const f of files) {
-      let name = f.name;
-      if (usedNames.has(name)) {
-        const n = usedNames.get(name) + 1;
-        usedNames.set(name, n);
-        name = name.replace(/\.md$/, `-${n}.md`);
-      } else {
-        usedNames.set(name, 1);
-      }
+    for (const f of uniqueFiles) {
+      const name = f.name;
       const nameBytes = enc.encode(name);
       const dataBytes = enc.encode(f.content);
       const crc = crc32(dataBytes);

@@ -11,7 +11,13 @@ Convert your official **ChatGPT** export (`.zip` or `conversations.json`) or **C
 - **Direct `.zip` or `.json` input:** drop OpenAI's official export `.zip` directly (extracted locally via the browser's `DecompressionStream`) or drop `conversations.json` from ChatGPT or Claude.
 - **Follows active conversation branches:** traverses ChatGPT's `mapping` tree cleanly from `current_node` back to root without mixing discarded regenerations or hidden system nodes.
 - **Obsidian-ready YAML frontmatter:** toggleable `title`, `created`, `updated`, `source`, `messages`, and `tags` properties for Dataview / Obsidian Bases.
-- **Instant local search & batch `.zip` export:** filter hundreds of chats by title or message text, preview formatted Markdown, copy/download one `.md` file, or bundle selected chats into a single `.zip`.
+- **Instant local search & batch `.zip` export:** filter hundreds of chats by title or message text, preview formatted Markdown, copy/download one `.md` file, or bundle selected chats into a single `.zip` with case-insensitive collision-safe filenames for macOS/Windows Obsidian vaults.
+
+## Tests
+
+```bash
+node --test test/zip-filenames.test.mjs
+```
 
 ## Quick Start (Offline)
 
