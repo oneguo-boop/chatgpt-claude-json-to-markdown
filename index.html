@@ -436,11 +436,39 @@ table.compare tr:last-child td{border-bottom:none}
     const chain = [];
     const seen = new Set();
     let cur = item.current_node;
+    let branchInferred = false;
     if (!cur || !mapping[cur]) {
-      // Fallback: find deepest node by create_time
+      branchInferred = true;
       const nodes = Object.keys(mapping);
-      cur = nodes.find(k => !mapping[k].children || mapping[k].children.length === 0) || nodes[nodes.length - 1];
+      const leaves = nodes.filter(k => !mapping[k].children || mapping[k].children.length === 0);
+      const candidates = leaves.length > 0 ? leaves : nodes;
+      const chainDepth = (startId) => {
+        let d = 0, p = startId;
+        const v = new Set();
+        while (p && mapping[p] && !v.has(p)) { v.add(p); d++; p = mapping[p].parent; }
+        return d;
+      };
+      const nodeTime = (id) => {
+        const m = mapping[id] && mapping[id].message;
+        const t = m && (m.create_time != null ? m.create_time : m.update_time);
+        const n = Number(t);
+        return Number.isFinite(n) ? n : -1;
+      };
+      let best = candidates[candidates.length - 1];
+      let bestTime = -Infinity;
+      let bestDepth = -1;
+      for (const k of candidates) {
+        const t = nodeTime(k);
+        const d = chainDepth(k);
+        if (t > bestTime || (t === bestTime && d > bestDepth)) {
+          best = k;
+          bestTime = t;
+          bestDepth = d;
+        }
+      }
+      cur = best;
     }
+    // Walk unconditionally through hidden/system/tool nodes as ancestry bridges; filter only after reversing.
     while (cur && mapping[cur] && !seen.has(cur)) {
       seen.add(cur);
       chain.push(mapping[cur]);
@@ -468,8 +496,11 @@ table.compare tr:last-child td{border-bottom:none}
     const updatedIso = toIso(item.update_time) || createdIso;
     const title = (item.title && String(item.title).trim()) || `Untitled Chat ${index + 1}`;
     const searchBlob = (title + '\n' + messages.map(m => m.text).join('\n')).toLowerCase();
+    const rawId = item.id || item.conversation_id || '';
     return {
-      id: item.id || item.conversation_id || `cgpt-${index}`,
+      id: rawId || `cgpt-${index}`,
+      sourceId: rawId ? String(rawId) : '',
+      branchInferred,
       source: 'chatgpt',
       title,
       createdIso,
@@ -507,8 +538,11 @@ table.compare tr:last-child td{border-bottom:none}
     const updatedIso = toIso(item.updated_at) || createdIso;
     const title = (item.name && String(item.name).trim()) || (item.title && String(item.title).trim()) || `Untitled Claude Chat ${index + 1}`;
     const searchBlob = (title + '\n' + messages.map(m => m.text).join('\n')).toLowerCase();
+    const rawId = item.uuid || item.id || '';
     return {
-      id: item.uuid || item.id || `claude-${index}`,
+      id: rawId || `claude-${index}`,
+      sourceId: rawId ? String(rawId) : '',
+      branchInferred: false,
       source: 'claude',
       title,
       createdIso,
@@ -714,9 +748,11 @@ table.compare tr:last-child td{border-bottom:none}
     if (optYaml.checked) {
       lines.push('---');
       lines.push(`title: ${yamlQuote(chat.title)}`);
+      if (chat.sourceId) lines.push(`source_id: ${yamlQuote(chat.sourceId)}`);
       if (chat.createdIso) lines.push(`created: ${chat.createdIso}`);
       if (chat.updatedIso) lines.push(`updated: ${chat.updatedIso}`);
       lines.push(`source: ${chat.source}`);
+      if (chat.branchInferred) lines.push('branch: inferred');
       lines.push(`messages: ${chat.messages.length}`);
       lines.push(`tags: [ai-chat, ${chat.source}]`);
       lines.push('---', '');
