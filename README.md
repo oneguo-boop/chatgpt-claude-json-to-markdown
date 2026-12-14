@@ -9,9 +9,16 @@ Convert your official **ChatGPT** export (`.zip` or `conversations.json`) or **C
 ## Features
 
 - **Direct `.zip` or `.json` input:** drop OpenAI's official export `.zip` directly (extracted locally via the browser's `DecompressionStream`) or drop `conversations.json` from ChatGPT or Claude.
-- **Follows active conversation branches:** traverses ChatGPT's `mapping` tree cleanly from `current_node` back to root without mixing discarded regenerations or hidden system nodes.
-- **Obsidian-ready YAML frontmatter:** toggleable `title`, `created`, `updated`, `source`, `messages`, and `tags` properties for Dataview / Obsidian Bases.
-- **Instant local search & batch `.zip` export:** filter hundreds of chats by title or message text, preview formatted Markdown, copy/download one `.md` file, or bundle selected chats into a single `.zip` with case-insensitive collision-safe filenames for macOS/Windows Obsidian vaults.
+- **Follows active conversation branches:** traverses ChatGPT's `mapping` tree cleanly from `current_node` back to root (walking through hidden/system/tool nodes as ancestry bridges before filtering them out). When `current_node` is missing or dangling, falls back deterministically by highest `create_time` → deepest parent chain → lowest node ID (UTF-16 code-unit order, locale-independent) and emits `branch: inferred` in frontmatter.
+- **Obsidian-ready YAML frontmatter:** toggleable `title`, `created`, `updated`, `source`, `source_id`, `branch` (`inferred` only when fallback fired), `messages`, and `tags` properties for Dataview / Obsidian Bases.
+- **Instant local search & batch `.zip` export:** filter hundreds of chats by title or message text, preview formatted Markdown, copy/download one `.md` file, or bundle selected chats into a single `.zip` with case-insensitive collision-safe filenames (normal files keep clean `YYYY-MM-DD-<title>.md` names; colliding filenames in a batch append a deterministic 8-char `source_id` suffix, falling back to `-2`/`-3` when no `source_id` exists).
+
+## Re-importing & Reconciling Quarterly Exports
+
+Because this tool runs statelessly inside your browser without touching your Obsidian vault filesystem, follow two rules when scripting quarterly vault reconciliation:
+
+1. **Precedence per `source_id`:** When two notes share the same `source_id`, a **verified note (no `branch: inferred`) always beats an inferred note (`branch: inferred`) regardless of file or export timestamps**. Only when provenance matches should a newer `updated` timestamp win. (Timestamp-first merging would let a re-unzipped dangling export clobber a verified note.)
+2. **Stage partial exports:** Within one ZIP batch, same-day/same-title collisions automatically receive an 8-character `source_id` suffix. Across *separate* partial exports, unzip into a staging directory before reconciling by `source_id` so two distinct same-day chats with the same title can never silently overwrite each other.
 
 ## Tests
 

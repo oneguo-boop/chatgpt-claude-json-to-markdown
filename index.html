@@ -317,7 +317,7 @@ table.compare tr:last-child td{border-bottom:none}
         <h2>Why is this safe for private conversations?</h2>
         <p>Everything runs inside your browser's JavaScript engine. This page loads zero third-party scripts, zero analytics, and sends zero requests after the page opens. You can even disconnect from the internet after loading this page and convert your archive completely offline.</p>
         <h2>Exporting straight into Obsidian or Notion?</h2>
-        <p>Leave <strong>Obsidian YAML frontmatter</strong> checked to generate clean properties (<code>title</code>, <code>date</code>, <code>source</code>, <code>messages</code>, <code>tags</code>) at the top of every <code>.md</code> file. Download the <code>.zip</code>, unzip it inside your Obsidian vault folder, and every conversation becomes searchable local Markdown. See our full <a href="https://lukaslabs.top/guides/export-chatgpt-claude-to-obsidian">ChatGPT &amp; Claude to Obsidian workflow guide</a>.</p>
+        <p>Leave <strong>Obsidian YAML frontmatter</strong> checked to generate clean properties (<code>title</code>, <code>created</code>, <code>updated</code>, <code>source</code>, <code>source_id</code>, <code>messages</code>, <code>tags</code>, plus <code>branch: inferred</code> whenever ChatGPT's <code>current_node</code> is missing/dangling) at the top of every <code>.md</code> file. For quarterly re-imports, match existing vault notes by <code>source_id</code>: a verified note (no <code>branch: inferred</code>) always beats an inferred note regardless of file timestamps, and only when provenance matches should newer <code>updated</code> win (unzip into a staging folder first when reconciling partial exports). See our full <a href="https://lukaslabs.top/guides/export-chatgpt-claude-to-obsidian">ChatGPT &amp; Claude to Obsidian workflow guide</a>.</p>
         <p class="updated" style="margin-top:20px">Independent tool by Lukas Labs, not made by or affiliated with OpenAI, Anthropic, or Obsidian. ChatGPT is a trademark of OpenAI; Claude is a trademark of Anthropic.</p>
       </div>
     </section>
@@ -657,16 +657,26 @@ table.compare tr:last-child td{border-bottom:none}
   }
 
   function assignUniqueZipFilenames(files) {
+    const baseCounts = Object.create(null);
+    for (const f of files) {
+      const key = String(f.name || 'chat.md').toLowerCase();
+      baseCounts[key] = (baseCounts[key] || 0) + 1;
+    }
     const assignedLower = new Set();
     return files.map((f) => {
       const original = String(f.name || 'chat.md');
       const dotIdx = original.lastIndexOf('.');
       const stem = dotIdx > 0 ? original.slice(0, dotIdx) : original;
       const ext = dotIdx > 0 ? original.slice(dotIdx) : '';
-      let candidate = original;
+      const hasCollision = (baseCounts[original.toLowerCase()] || 0) > 1;
+      const shortId = hasCollision && f.sourceId
+        ? String(f.sourceId).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toLowerCase()
+        : '';
+      const baseStem = shortId ? `${stem}-${shortId}` : stem;
+      let candidate = `${baseStem}${ext}`;
       let suffix = 2;
       while (assignedLower.has(candidate.toLowerCase())) {
-        candidate = `${stem}-${suffix}${ext}`;
+        candidate = `${baseStem}-${suffix}${ext}`;
         suffix++;
       }
       assignedLower.add(candidate.toLowerCase());
@@ -949,7 +959,8 @@ table.compare tr:last-child td{border-bottom:none}
     }
     const files = picked.map((c, i) => ({
       name: sanitizeFilename(c.title, fmtDateShort(c.createdIso), i),
-      content: renderMarkdown(c)
+      content: renderMarkdown(c),
+      sourceId: c.sourceId
     }));
     const blob = buildZipBlob(files);
     triggerDownload(blob, `ai-chats-markdown-${new Date().toISOString().slice(0, 10)}.zip`);

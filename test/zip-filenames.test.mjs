@@ -137,3 +137,29 @@ test('case-insensitive filename collisions are deduplicated for macOS/Windows Ob
   const lowerNames = entries.map((e) => e.name.toLowerCase());
   assert.equal(new Set(lowerNames).size, 3, `Case-insensitive collision: ${entries.map((e) => e.name).join(', ')}`);
 });
+
+test('same-day same-title collisions with sourceId use order-independent 8-char sourceId suffix while non-colliding names stay clean', async () => {
+  const { sanitizeFilename, buildZipBlob } = loadZipHelpers(htmlPath);
+  const forward = [
+    { title: 'Postgres Checklist', content: 'unique', sourceId: 'deadbeef-1111-2222' },
+    { title: 'New Chat', content: 'chat-A', sourceId: 'A1B2-C3D4-9999' },
+    { title: 'new chat', content: 'chat-B', sourceId: '9f8e-7d6c-0000' },
+  ].map((item, idx) => ({
+    name: sanitizeFilename(item.title, '2026-12-14', idx),
+    content: item.content,
+    sourceId: item.sourceId,
+  }));
+
+  const reverse = [forward[0], forward[2], forward[1]];
+
+  const entriesFwd = parseZipEntries(new Uint8Array(await buildZipBlob(forward).arrayBuffer()));
+  const entriesRev = parseZipEntries(new Uint8Array(await buildZipBlob(reverse).arrayBuffer()));
+
+  const mapByContent = (entries) => Object.fromEntries(entries.map((e) => [e.content, e.name]));
+  assert.deepEqual(mapByContent(entriesFwd), {
+    unique: '2026-12-14-Postgres-Checklist.md',
+    'chat-A': '2026-12-14-New-Chat-a1b2c3d4.md',
+    'chat-B': '2026-12-14-new-chat-9f8e7d6c.md',
+  });
+  assert.deepEqual(mapByContent(entriesRev), mapByContent(entriesFwd));
+});
