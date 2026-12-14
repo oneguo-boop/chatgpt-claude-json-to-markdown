@@ -454,13 +454,18 @@ table.compare tr:last-child td{border-bottom:none}
         const n = Number(t);
         return Number.isFinite(n) ? n : -1;
       };
-      let best = candidates[candidates.length - 1];
+      let best = null;
       let bestTime = -Infinity;
       let bestDepth = -1;
       for (const k of candidates) {
         const t = nodeTime(k);
         const d = chainDepth(k);
-        if (t > bestTime || (t === bestTime && d > bestDepth)) {
+        if (
+          best === null ||
+          t > bestTime ||
+          (t === bestTime && d > bestDepth) ||
+          (t === bestTime && d === bestDepth && k < best)
+        ) {
           best = k;
           bestTime = t;
           bestDepth = d;
