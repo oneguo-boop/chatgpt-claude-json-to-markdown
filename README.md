@@ -17,7 +17,7 @@ Convert your official **ChatGPT** export (`.zip` or `conversations.json`) or **C
 
 Because this tool runs statelessly inside your browser without touching your Obsidian vault filesystem, follow two rules when scripting quarterly vault reconciliation:
 
-1. **Precedence per `source_id`:** When two notes share the same `source_id`, a **verified note (no `branch: inferred`) always beats an inferred note (`branch: inferred`) regardless of file or export timestamps**. Only when provenance matches should a newer `updated` timestamp win. (Timestamp-first merging would let a re-unzipped dangling export clobber a verified note.)
+1. **Precedence per `source_id`:** When two notes share the same `source_id`, a **verified note (no `branch: inferred`) always beats an inferred note (`branch: inferred`) regardless of file or export timestamps**. Only when provenance matches should a newer `updated` timestamp win. (Timestamp-first merging would let a re-unzipped dangling export clobber a verified note.) When the winning note has a different filename (e.g., after a title rename or batch collision suffix), remove or replace the superseded file path rather than leaving both in the vault.
 2. **Stage partial exports:** Within one ZIP batch, same-day/same-title collisions automatically receive an 8-character `source_id` suffix. Across *separate* partial exports, unzip into a staging directory before reconciling by `source_id` so two distinct same-day chats with the same title can never silently overwrite each other.
 
 ## Tests
