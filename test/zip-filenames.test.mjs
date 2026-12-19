@@ -36,13 +36,16 @@ function loadZipHelpers(filePath) {
 
   const code = `
     ${crcMatch[0]}
+    ${extractFn('toIso')}
+    ${extractFn('extractChatGptText')}
+    ${extractFn('parseChatGptItem')}
     ${extractFn('crc32')}
     ${extractFn('sanitizeFilename')}
     ${extractFn('assignUniqueZipFilenames')}
     ${extractFn('buildZipBlob')}
-    ({ sanitizeFilename, assignUniqueZipFilenames, buildZipBlob })
+    ({ sanitizeFilename, assignUniqueZipFilenames, buildZipBlob, parseChatGptItem })
   `;
-  return vm.runInNewContext(code, { TextEncoder, Uint8Array, Uint32Array, ArrayBuffer, DataView, Blob, Set });
+  return vm.runInNewContext(code, { TextEncoder, Uint8Array, Uint32Array, ArrayBuffer, DataView, Blob, Set, Date, Number, Object, Array, String, Infinity });
 }
 
 function parseZipEntries(bytes) {
@@ -162,4 +165,89 @@ test('same-day same-title collisions with sourceId use order-independent 8-char 
     'chat-B': '2026-12-14-new-chat-9f8e7d6c.md',
   });
   assert.deepEqual(mapByContent(entriesRev), mapByContent(entriesFwd));
+});
+
+test('parseChatGptItem bridges through hidden/tool/context nodes missing is_visually_hidden_from_conversation while omitting them from output', () => {
+  const { parseChatGptItem } = loadZipHelpers(htmlPath);
+  const item = {
+    id: 'conv-hidden-1',
+    title: 'Tool & Context Bridge Test',
+    current_node: 'n6',
+    mapping: {
+      root: { id: 'root', parent: null, children: ['n1'], message: null },
+      n1: {
+        id: 'n1',
+        parent: 'root',
+        children: ['n2'],
+        message: {
+          author: { role: 'user' },
+          content: { content_type: 'user_editable_context', parts: ['Custom profile context'] },
+          metadata: { is_user_system_message: true },
+        },
+      },
+      n2: {
+        id: 'n2',
+        parent: 'n1',
+        children: ['n3'],
+        message: {
+          author: { role: 'user' },
+          create_time: 1700000001,
+          content: { content_type: 'text', parts: ['Compute 2+2'] },
+        },
+      },
+      n3: {
+        id: 'n3',
+        parent: 'n2',
+        children: ['n4'],
+        message: {
+          author: { role: 'assistant' },
+          recipient: 'python',
+          create_time: 1700000002,
+          content: { content_type: 'code', text: 'print(2 + 2)' },
+        },
+      },
+      n4: {
+        id: 'n4',
+        parent: 'n3',
+        children: ['n5'],
+        message: {
+          author: { role: 'tool' },
+          create_time: 1700000003,
+          content: { content_type: 'execution_output', text: '4' },
+        },
+      },
+      n5: {
+        id: 'n5',
+        parent: 'n4',
+        children: ['n6'],
+        message: {
+          author: { role: 'assistant' },
+          recipient: 'all',
+          create_time: 1700000004,
+          content: { content_type: 'reasoning_recap', parts: ['Thought for 3 seconds'] },
+        },
+      },
+      n6: {
+        id: 'n6',
+        parent: 'n5',
+        children: [],
+        message: {
+          author: { role: 'assistant' },
+          recipient: 'all',
+          create_time: 1700000005,
+          content: { content_type: 'text', parts: ['The answer is 4.'] },
+        },
+      },
+    },
+  };
+
+  const parsed = parseChatGptItem(item, 0);
+  assert.equal(parsed.branchInferred, false);
+  assert.deepEqual(
+    Array.from(parsed.messages, (m) => [m.role, m.text]),
+    [
+      ['User', 'Compute 2+2'],
+      ['Assistant', 'The answer is 4.'],
+    ]
+  );
 });

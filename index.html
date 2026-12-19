@@ -482,12 +482,17 @@ table.compare tr:last-child td{border-bottom:none}
     chain.reverse();
 
     const messages = [];
+    const HIDDEN_CONTENT_TYPES = new Set([
+      'user_editable_context', 'model_editable_context', 'thoughts', 'reasoning_recap'
+    ]);
     for (const node of chain) {
       const m = node.message;
       if (!m || !m.author) continue;
       const role = m.author.role;
       if (role !== 'user' && role !== 'assistant') continue;
-      if (m.metadata && m.metadata.is_visually_hidden_from_conversation) continue;
+      if (m.recipient && m.recipient !== 'all') continue;
+      if (m.content && HIDDEN_CONTENT_TYPES.has(m.content.content_type)) continue;
+      if (m.metadata && (m.metadata.is_visually_hidden_from_conversation || m.metadata.is_user_system_message)) continue;
       const text = extractChatGptText(m);
       if (!text) continue;
       messages.push({
